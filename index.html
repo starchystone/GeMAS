@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>GEMAS - Landslide Susceptibility</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+    }
+
+    .navbar {
+      background-color: #333;
+      overflow: hidden;
+      position: sticky;
+      top: 0;
+      width: 100%;
+      z-index: 1000;
+    }
+
+    .navbar a {
+      float: left;
+      display: block;
+      color: white;
+      text-align: center;
+      padding: 14px 20px;
+      text-decoration: none;
+    }
+
+    .navbar a:hover {
+      background-color: #575757;
+    }
+
+    section {
+      padding: 60px 20px;
+    }
+
+    #home { background: #f4f4f4; }
+    #about { background: #e2e2e2; }
+    #landslide { background: #d0d0d0; }
+    #contact { background: #bdbdbd; }
+
+    #map {
+      height: 500px;
+      width: 100%;
+      margin-top: 20px;
+    }
+
+    .info.legend {
+      background: white;
+      padding: 6px 10px;
+      line-height: 18px;
+      color: #333;
+      box-shadow: 0 0 15px rgba(0,0,0,0.2);
+      border-radius: 5px;
+    }
+
+    .info.legend i {
+      width: 18px;
+      height: 18px;
+      float: left;
+      margin-right: 8px;
+      opacity: 0.8;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="navbar">
+    <a href="#home">HOME</a>
+    <a href="#about">ABOUT</a>
+    <a href="#landslide">LANDSLIDE</a>
+    <a href="#contact">CONTACT US</a>
+  </div>
+
+  <section id="home">
+    <h1>Home</h1>
+    <p>Welcome to <b>Geographical Environmental Monitoring Assessment System (GEMAS)</b>.</p>
+  </section>
+
+  <section id="about">
+    <h1>About</h1>
+    <p>This project is designed to provide insights into landslide-prone areas and awareness resources.</p>
+  </section>
+
+  <section id="landslide">
+    <h1>Landslide</h1>
+    <p>Explore landslide susceptibility GeoTIFF map below:</p>
+    <div id="map"></div>
+  </section>
+
+  <section id="contact">
+    <h1>Contact Us</h1>
+    <p>Email: hisyamhistamine@gmail.com</p>
+    <p>Phone: +6011-3154-7619</p>
+  </section>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+  <!-- GeoTIFF & Raster Plugins -->
+  <script src="https://unpkg.com/geotiff"></script>
+  <script src="https://unpkg.com/georaster"></script>
+  <script src="https://unpkg.com/georaster-layer-for-leaflet"></script>
+
+  <script>
+    // Initialize map
+    const map = L.map("map").setView([4.29, 115.23], 11); // adjust to your center
+
+    // Add base map
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "© OpenStreetMap contributors"
+    }).addTo(map);
+
+    // Load GeoTIFF
+    fetch("susceptibility_map.tif") // <-- change to your actual GeoTIFF path
+      .then(response => response.arrayBuffer())
+      .then(arrayBuffer => {
+        parseGeoraster(arrayBuffer).then(georaster => {
+          const layer = new GeoRasterLayer({
+            georaster: georaster,
+            opacity: 0.7,
+            resolution: 256,
+
+            pixelValuesToColorFn: values => {
+              const val = values[0];
+              if (val == null) return null;
+
+              if (val > 0.8) return "#ff0000";     // Very High
+              if (val > 0.6) return "#ffa500";     // High
+              if (val > 0.4) return "#ffff00";     // Moderate
+              if (val > 0.2) return "#00ff00";     // Low
+              return "#00ffff";                   // Very Low
+            }
+
+
+          });
+          layer.addTo(map);
+          map.fitBounds(layer.getBounds());
+        });
+      });
+
+    // Add legend
+    var legend = L.control({position: 'bottomright'});
+    legend.onAdd = function () {
+      var div = L.DomUtil.create('div', 'info legend');
+      div.innerHTML += `
+        <h4>Susceptibility</h4>
+        <i style="background:#ff0000"></i> Very High (> 0.8)<br>
+        <i style="background:#ffa500"></i> High (0.6 – 0.8)<br>
+        <i style="background:#ffff00"></i> Moderate (0.4 – 0.6)<br>
+        <i style="background:#00ff00"></i> Low (0.2 – 0.4)<br>
+        <i style="background:#00ffff"></i> Very Low (≤ 0.2)
+      `;
+      return div;
+    };
+    legend.addTo(map);
+  </script>
+
+</body>
+</html>
